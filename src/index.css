@@ -504,6 +504,39 @@ body,
   }
 }
 
+@keyframes portalTaglineFloat {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: translate3d(0, 2px, 0);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes portalTaglineShimmer {
+  0% {
+    background-position: 200% 50%;
+  }
+  100% {
+    background-position: -100% 50%;
+  }
+}
+
+@keyframes portalAccentRule {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scaleX(0.65);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scaleX(1.18);
+  }
+}
+
 .portal-seam-pulse {
   animation: portalSeamPulse 4.6s ease-in-out infinite;
 }
@@ -520,6 +553,22 @@ body,
   animation: portalThresholdGlow 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.portal-tagline-float {
+  animation: portalTaglineFloat 4.8s ease-in-out infinite;
+}
+
+.portal-tagline-shimmer {
+  background-size: 260% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: portalTaglineShimmer 6.5s ease-in-out infinite;
+}
+
+.portal-accent-rule {
+  animation: portalAccentRule 4.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gal-rain,
   .gal-mist,
@@ -533,7 +582,13 @@ body,
   .portal-seam-pulse,
   .portal-touch-float,
   .portal-inner-mist,
-  .portal-threshold-flash {
+  .portal-threshold-flash,
+  .portal-tagline-float,
+  .portal-accent-rule {
     animation: none;
+  }
+  .portal-tagline-shimmer {
+    animation: none;
+    background-position: 50% 50%;
   }
 }

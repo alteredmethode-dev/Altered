@@ -16,6 +16,13 @@ import {
   synthesizeGuideSpeech,
   transcribeGuideAudio,
 } from './server/tts.ts';
+import {
+  type MirrorChamberId,
+  type MirrorContextSnapshot,
+  generateMirrorAngles,
+  generateMirrorImprint,
+  runMirrorChamberTurn,
+} from './server/mirror.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
@@ -38,6 +45,88 @@ function validateMessages(raw: unknown): ConversationMessage[] | null {
     cleaned.push({ role, text: trimmed });
   }
   return cleaned;
+}
+
+function parseChamberId(raw: unknown): MirrorChamberId | null {
+  if (raw === 1 || raw === 2 || raw === 3 || raw === 4) return raw;
+  return null;
+}
+
+function clampString(raw: unknown, maxLen: number): string {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().slice(0, maxLen);
+}
+
+function sanitizeMirrorContext(raw: unknown): MirrorContextSnapshot {
+  if (!raw || typeof raw !== 'object') return {};
+  const obj = raw as Record<string, unknown>;
+  const chosenRoleRaw =
+    obj.chosenRole && typeof obj.chosenRole === 'object'
+      ? (obj.chosenRole as Record<string, unknown>)
+      : null;
+  const anglesRaw =
+    obj.angles && typeof obj.angles === 'object'
+      ? (obj.angles as Record<string, unknown>)
+      : null;
+  const chosenAngleKey =
+    obj.chosenAngleKey === 'protector' ||
+    obj.chosenAngleKey === 'underGlass' ||
+    obj.chosenAngleKey === 'witness' ||
+    obj.chosenAngleKey === 'custom'
+      ? obj.chosenAngleKey
+      : null;
+
+  const insights = Array.isArray(obj.insights)
+    ? obj.insights
+        .map((i) => clampString(i, 400))
+        .filter(Boolean)
+        .slice(-12)
+    : [];
+  const notes = Array.isArray(obj.notes)
+    ? obj.notes
+        .map((n) => clampString(n, 600))
+        .filter(Boolean)
+        .slice(-8)
+    : [];
+
+  const previousChambersSummary: MirrorContextSnapshot['previousChambersSummary'] = [];
+  if (Array.isArray(obj.previousChambersSummary)) {
+    for (const item of obj.previousChambersSummary.slice(0, 4)) {
+      if (!item || typeof item !== 'object') continue;
+      const cid = parseChamberId((item as { chamberId?: unknown }).chamberId);
+      const transcript = validateMessages((item as { transcript?: unknown }).transcript);
+      if (cid && transcript) {
+        previousChambersSummary.push({
+          chamberId: cid,
+          transcript: transcript.slice(-12),
+        });
+      }
+    }
+  }
+
+  return {
+    selectedStimulus: clampString(obj.selectedStimulus, 300),
+    anchorQuote: clampString(obj.anchorQuote, 400),
+    chosenRole: chosenRoleRaw
+      ? {
+          name: clampString(chosenRoleRaw.name, 160),
+          protects: clampString(chosenRoleRaw.protects, 300),
+          costs: clampString(chosenRoleRaw.costs, 300),
+        }
+      : undefined,
+    angles: anglesRaw
+      ? {
+          protector: clampString(anglesRaw.protector, 360),
+          underGlass: clampString(anglesRaw.underGlass, 360),
+          witness: clampString(anglesRaw.witness, 360),
+        }
+      : null,
+    chosenAngleKey,
+    angleReflection: clampString(obj.angleReflection, 500),
+    insights,
+    notes,
+    previousChambersSummary,
+  };
 }
 
 async function startServer() {
@@ -145,6 +234,75 @@ async function startServer() {
       res.json({ transcript });
     } catch (error) {
       console.error('[ALTERED guide/transcribe error]', error instanceof Error ? error.message : error);
+      const formatted = formatGeminiApiError(error);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  app.post('/api/mirror/chat', async (req: Request, res: Response) => {
+    const chamberId = parseChamberId(req.body?.chamberId);
+    if (!chamberId) {
+      res.status(400).json({ error: 'Neplatná komnata cesty Skrze zrcadlo.' });
+      return;
+    }
+
+    const messages = validateMessages(req.body?.messages);
+    if (!messages || messages.length === 0 || messages[messages.length - 1].role !== 'user') {
+      res.status(400).json({ error: 'Chybí platná zpráva v rozhovoru.' });
+      return;
+    }
+
+    const userCount = messages.filter((m) => m.role === 'user').length;
+    if (userCount > 10) {
+      res.status(429).json({
+        error: 'V této komnatě jsi dosáhl/a závěrečné výměny. Ulož si své zjištění a pokračuj dál.',
+      });
+      return;
+    }
+
+    const context = sanitizeMirrorContext(req.body?.context);
+
+    try {
+      const result = await runMirrorChamberTurn(chamberId, messages, context);
+      res.json(result);
+    } catch (error) {
+      console.error('[ALTERED mirror/chat error]', error instanceof Error ? error.message : error);
+      const formatted = formatGeminiApiError(error);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  app.post('/api/mirror/angles', async (req: Request, res: Response) => {
+    const messages = validateMessages(req.body?.messages);
+    if (!messages) {
+      res.status(400).json({ error: 'Neplatný obsah pro vytvoření tří odrazů.' });
+      return;
+    }
+    const context = sanitizeMirrorContext(req.body?.context);
+
+    try {
+      const angles = await generateMirrorAngles(messages, context);
+      res.json({ angles });
+    } catch (error) {
+      console.error('[ALTERED mirror/angles error]', error instanceof Error ? error.message : error);
+      const formatted = formatGeminiApiError(error);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  app.post('/api/mirror/imprint', async (req: Request, res: Response) => {
+    const messages = validateMessages(req.body?.messages);
+    if (!messages) {
+      res.status(400).json({ error: 'Neplatný obsah pro vytvoření osobního otisku.' });
+      return;
+    }
+    const context = sanitizeMirrorContext(req.body?.context);
+
+    try {
+      const imprint = await generateMirrorImprint(messages, context);
+      res.json({ imprint });
+    } catch (error) {
+      console.error('[ALTERED mirror/imprint error]', error instanceof Error ? error.message : error);
       const formatted = formatGeminiApiError(error);
       res.status(formatted.status).json({ error: formatted.message });
     }

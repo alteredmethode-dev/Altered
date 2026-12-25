@@ -8,6 +8,7 @@ import { GALLERY_ARTWORKS } from './data/galleryArtworks';
 import { GalleryScreen } from './screens/GalleryScreen';
 import { GuideScreen } from './screens/GuideScreen';
 import { IntroScreen } from './screens/IntroScreen';
+import { MirrorJourneyScreen } from './screens/MirrorJourneyScreen';
 import { WorldScreen } from './screens/WorldScreen';
 import type { AlteredView } from './types/app';
 
@@ -41,11 +42,16 @@ export default function App() {
     );
   }
 
+  if (view === 'mirror') {
+    return <MirrorJourneyScreen onBack={() => setView('world')} />;
+  }
+
   if (view === 'world') {
     return (
       <WorldScreen
         onBack={() => setView('intro')}
         onTryFree={() => setView('gallery')}
+        onOpenMirror={() => setView('mirror')}
       />
     );
   }

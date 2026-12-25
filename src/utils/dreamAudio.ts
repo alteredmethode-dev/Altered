@@ -7,6 +7,23 @@ let sharedCtx: AudioContext | null = null;
 let activeSource: AudioBufferSourceNode | null = null;
 let activeGain: GainNode | null = null;
 
+const MAX_CACHED_CLIPS = 40;
+const audioClipCache = new Map<string, string>();
+
+export function getCachedDreamAudio(voice: string, text: string): string | null {
+  const key = `${voice}::${text.trim()}`;
+  return audioClipCache.get(key) ?? null;
+}
+
+export function setCachedDreamAudio(voice: string, text: string, base64Wav: string): void {
+  const key = `${voice}::${text.trim()}`;
+  if (audioClipCache.size >= MAX_CACHED_CLIPS) {
+    const oldestKey = audioClipCache.keys().next().value;
+    if (oldestKey) audioClipCache.delete(oldestKey);
+  }
+  audioClipCache.set(key, base64Wav);
+}
+
 function getAudioContext(): AudioContext {
   const Ctor =
     window.AudioContext ||

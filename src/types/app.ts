@@ -2,7 +2,7 @@
  * Shared application types prepared for future expansion of ALTERED
  * (gallery, artwork selection, dialogue space, and reflection views).
  */
-export type AlteredView = 'intro' | 'world' | 'gallery' | 'guide';
+export type AlteredView = 'intro' | 'world' | 'gallery' | 'guide' | 'mirror';
 
 export interface GuideMessage {
   id: string;

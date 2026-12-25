@@ -13,12 +13,17 @@ export interface PortalDoorConfig {
   innerEdgeColor: string;
   /** Optional gentle arch framing matching the generated doorway artwork. */
   isArched?: boolean;
+  /** Optional short poetic one-line phrase displayed quietly beneath the title. */
+  tagline?: string;
 }
 
 interface PortalDoor3DProps {
   door: PortalDoorConfig;
   isOpen: boolean;
   onToggle: (id: PortalDoorConfig['id']) => void;
+  staggerIndex?: number;
+  enterLabel?: string;
+  onEnter?: () => void;
 }
 
 /**
@@ -27,8 +32,16 @@ interface PortalDoor3DProps {
  * invitation. Clicking or tapping swings both 3D leaves open to reveal the
  * living depth of the world behind them. Zero text descriptions inside.
  */
-export function PortalDoor3D({ door, isOpen, onToggle }: PortalDoor3DProps) {
+export function PortalDoor3D({
+  door,
+  isOpen,
+  onToggle,
+  staggerIndex = 0,
+  enterLabel,
+  onEnter,
+}: PortalDoor3DProps) {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false });
+  const staggerDelay = `${(staggerIndex * 1.35).toFixed(2)}s`;
 
   const handlePointerMove = (e: PointerEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -276,17 +289,59 @@ export function PortalDoor3D({ door, isOpen, onToggle }: PortalDoor3DProps) {
             }}
           />
         </button>
+
+        {/* Optional threshold entry button revealed strictly when door is open (sibling, never nested) */}
+        {isOpen && onEnter && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-[8%] z-20 flex justify-center px-4">
+            <button
+              type="button"
+              onClick={onEnter}
+              className="pointer-events-auto inline-flex min-h-[42px] items-center justify-center rounded-[2px] border border-[#f5f0e6]/45 bg-[#090c20]/78 px-7 py-2 font-sans text-[0.74rem] font-medium tracking-[0.22em] text-[#f6f1e7] backdrop-blur-md transition-all duration-300 hover:border-[#f5f0e6]/90 hover:bg-[#131a34]/90 cursor-pointer"
+              style={{
+                boxShadow: `0 10px 30px rgba(3, 4, 14, 0.72), 0 0 22px ${door.glowRgba}`,
+              }}
+            >
+              {enterLabel || 'VSTOUPIT'}
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Strictly ONLY the name of each door — zero descriptions */}
+      {/* Title and softly animated poetic phrase beneath each door */}
       <h3
         className="mt-6 text-center font-display text-[1.45rem] sm:text-[1.6rem] font-normal tracking-[0.18em] text-[#f5f0e6] transition-colors duration-300"
         style={{
-          textShadow: isOpen ? `0 0 24px ${door.glowRgba}` : 'none',
+          textShadow: isOpen ? `0 0 24px ${door.glowRgba}` : `0 0 12px ${door.mistRgba}`,
         }}
       >
         {door.title}
       </h3>
+      {door.tagline && (
+        <div
+          className="portal-tagline-float mt-2 flex flex-col items-center gap-2 will-change-transform"
+          style={{ animationDelay: staggerDelay }}
+        >
+          <span
+            aria-hidden="true"
+            className="portal-accent-rule h-px w-14 rounded-full"
+            style={{
+              animationDelay: staggerDelay,
+              background: `linear-gradient(90deg, transparent, ${door.accentHex}, #f4efe6, ${door.accentHex}, transparent)`,
+              boxShadow: `0 0 10px ${door.glowRgba}`,
+            }}
+          />
+          <p
+            className="portal-tagline-shimmer max-w-[295px] text-center font-display text-[1.1rem] sm:text-[1.16rem] italic leading-relaxed tracking-[0.025em]"
+            style={{
+              animationDelay: staggerDelay,
+              backgroundImage: `linear-gradient(105deg, ${door.accentHex} 0%, ${door.accentHex} 34%, #f8f2e7 50%, ${door.accentHex} 66%, ${door.accentHex} 100%)`,
+              filter: `drop-shadow(0 0 10px ${door.glowRgba})`,
+            }}
+          >
+            {door.tagline}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

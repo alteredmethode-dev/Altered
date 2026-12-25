@@ -8,6 +8,7 @@ import { WorldPillarsSection } from '../components/world/WorldPillarsSection';
 interface WorldScreenProps {
   onBack: () => void;
   onTryFree?: () => void;
+  onOpenMirror?: () => void;
 }
 
 /**
@@ -15,7 +16,7 @@ interface WorldScreenProps {
  * world with layered independent animations (stars, pulsing nebulae, golden
  * dust, concentric fingertip ripples, water shimmer) and zero image distortion.
  */
-export function WorldScreen({ onBack, onTryFree }: WorldScreenProps) {
+export function WorldScreen({ onBack, onTryFree, onOpenMirror }: WorldScreenProps) {
   const [galleryNoticeVisible, setGalleryNoticeVisible] = useState(false);
   const [supportNoticeVisible, setSupportNoticeVisible] = useState(false);
 
@@ -258,7 +259,7 @@ export function WorldScreen({ onBack, onTryFree }: WorldScreenProps) {
             </h2>
           </div>
 
-          <DeeperPathsSection />
+          <DeeperPathsSection onOpenMirror={onOpenMirror} />
         </section>
 
         {/* SECTION 7: Podpoř vznik ALTERED */}
